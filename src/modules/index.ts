@@ -4,16 +4,16 @@ import { mhaModule } from './mha';
 import { gqaModule } from './gqa_kv_cache';
 import { ropeModule } from './rope';
 import { transformerSwigluModule } from './transformer_swiglu';
+import { flashAttentionModule } from './flash_attention';
 import { normsModule } from './norms';
 import { softmaxCeModule } from './softmax_ce';
 import { samplingModule } from './sampling';
+import { clipContrastiveModule } from './clip_contrastive';
 import { loraModule } from './lora';
 import { vitPatchModule } from './vit_patch';
 import { conv2dIm2colModule } from './conv2d_im2col';
 import { adamwModule } from './adamw';
-import { flashAttentionModule } from './flash_attention';
 import { bpeModule } from './bpe';
-import { clipContrastiveModule } from './clip_contrastive';
 
 export const MODULES: ModuleSpec[] = [
   sdpaModule,
@@ -21,14 +21,14 @@ export const MODULES: ModuleSpec[] = [
   gqaModule,
   ropeModule,
   transformerSwigluModule,
+  flashAttentionModule,
   normsModule,
   softmaxCeModule,
   samplingModule,
+  clipContrastiveModule,
   loraModule,
   vitPatchModule,
   conv2dIm2colModule,
   adamwModule,
-  flashAttentionModule,
   bpeModule,
-  clipContrastiveModule,
 ];

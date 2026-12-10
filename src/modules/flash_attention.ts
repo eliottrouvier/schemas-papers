@@ -77,7 +77,7 @@ class FlashAttentionRef(nn.Module):
 
 export const flashAttentionModule: ModuleSpec = {
   id: 'flash_attention',
-  title: '13. FlashAttention (conceptuel)',
+  title: '6. FlashAttention (conceptuel)',
   category: 'Attention & Transformer',
   why: "Calcule l'attention exacte en mémoire linéaire O(T) et beaucoup plus vite en évitant de matérialiser la matrice T × T en HBM (mémoire lente du GPU).",
   bottlenecks: [
@@ -119,13 +119,16 @@ export const flashAttentionModule: ModuleSpec = {
             row: 1,
             col: 0,
             children: [
-              { id: 'fa_load_kv', label: 'Load K_j, V_j', subtitle: '(B, B_c, d)', kind: 'box', family: 'embedding', row: 0, col: 0 },
-              { id: 'fa_sij', label: 'S_ij = Q_i K_j^T', subtitle: 'bloc B_r × B_c', kind: 'box', family: 'structure', row: 1, col: 0 },
-              { id: 'fa_online', label: 'Online Softmax', subtitle: 'm_new, l_new, α', kind: 'softmax', family: 'attention', row: 2, col: 0 },
-              { id: 'fa_rescale', label: 'Rescale O_i', subtitle: '(α l_i O_i + P V_j) / l_new', kind: 'box', family: 'output', row: 3, col: 0 },
+              { id: 'fa_load_kv', label: 'Load K_j, V_j', subtitle: '(B, B_c, d)', kind: 'box', family: 'embedding', row: 0, col: 1 },
+              { id: 'fa_q_sram', label: 'Q_i (SRAM)', subtitle: '(B, B_r, d)', kind: 'box', family: 'structure', row: 0, col: 0 },
+              { id: 'fa_sij', label: 'S_ij = Q_i K_j^T', subtitle: 'bloc B_r × B_c', kind: 'box', family: 'structure', row: 1, col: 0.5 },
+              { id: 'fa_online', label: 'Online Softmax', subtitle: 'm_new, l_new, α', kind: 'softmax', family: 'attention', row: 2, col: 0.5 },
+              { id: 'fa_rescale', label: 'Rescale O_i', subtitle: '(α l_i O_i + P V_j) / l_new', kind: 'box', family: 'output', row: 3, col: 0.5 },
             ],
             edges: [
-              { id: 'e_fa_0', from: '__in__', to: 'fa_load_kv', kind: 'data' },
+              { id: 'e_fa_0q', from: '__in__', to: 'fa_q_sram', kind: 'data', label: 'Q_i' },
+              { id: 'e_fa_0', from: '__in__', to: 'fa_load_kv', kind: 'data', label: 'K_j, V_j' },
+              { id: 'e_fa_1q', from: 'fa_q_sram', to: 'fa_sij', kind: 'data' },
               { id: 'e_fa_1', from: 'fa_load_kv', to: 'fa_sij', kind: 'data' },
               { id: 'e_fa_2', from: 'fa_sij', to: 'fa_online', kind: 'data' },
               { id: 'e_fa_3', from: 'fa_online', to: 'fa_rescale', kind: 'data' },
@@ -152,6 +155,7 @@ export const flashAttentionModule: ModuleSpec = {
     { nodeId: 'fa_hbm_in', standardLines: [11, 12, 13, 15, 16, 17], einsumLines: [11, 12, 13, 15, 16, 17] },
     { nodeId: 'fa_outer', standardLines: [19], einsumLines: [19] },
     { nodeId: 'fa_load_q', standardLines: [20, 21, 22, 23], einsumLines: [20, 21, 22, 23] },
+    { nodeId: 'fa_q_sram', standardLines: [20], einsumLines: [20] },
     { nodeId: 'fa_inner', standardLines: [24], einsumLines: [24] },
     { nodeId: 'fa_load_kv', standardLines: [25, 26], einsumLines: [25, 26] },
     { nodeId: 'fa_sij', standardLines: [14, 27], einsumLines: [14, 27] },

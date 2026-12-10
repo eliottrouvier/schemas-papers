@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ComputedLayout } from '../types/diagram';
 import { EdgePaths } from './svg/EdgePaths';
 import { NodeShape } from './svg/NodeShapes';
 
 interface DiagramPaneProps {
+  moduleId: string;
   layout: ComputedLayout;
   selectedNodeId: string | null;
   selectionSource: 'diagram' | 'code' | null;
@@ -18,9 +19,10 @@ interface DiagramPaneProps {
   onClearSelection: () => void;
 }
 
-const ZOOM_STEPS = [0.6, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5];
+const ZOOM_STEPS = [0.45, 0.6, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5];
 
 export const DiagramPane: React.FC<DiagramPaneProps> = ({
+  moduleId,
   layout,
   selectedNodeId,
   selectionSource,
@@ -36,8 +38,33 @@ export const DiagramPane: React.FC<DiagramPaneProps> = ({
 }) => {
   const [zoom, setZoom] = useState(1.0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const panOriginRef = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+
+  const fitToScreen = useCallback(() => {
+    const el = canvasRef.current;
+    if (!el || layout.width <= 0 || layout.height <= 0) {
+      setZoom(1.0);
+      return;
+    }
+    const availW = Math.max(240, el.clientWidth - 28);
+    const availH = Math.max(200, el.clientHeight - 28);
+    const scaleW = availW / (layout.width + 32);
+    const scaleH = availH / (layout.height + 24);
+    const next = Math.min(1.0, Math.max(0.45, Math.min(scaleW, scaleH)));
+    setZoom(Math.round(next * 100) / 100);
+    el.scrollTo({ top: 0, left: 0 });
+  }, [layout.width, layout.height]);
+
+  // Auto-fit when switching modules so wide or tall diagrams never clip on load
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      fitToScreen();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [moduleId, fitToScreen]);
 
   // Close options menu on outside click or Escape
   useEffect(() => {
@@ -73,24 +100,77 @@ export const DiagramPane: React.FC<DiagramPaneProps> = ({
     });
   }, [selectedNodeId, selectionSource, layout, zoom]);
 
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const el = canvasRef.current;
+    if (!el) return;
+    panOriginRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      left: el.scrollLeft,
+      top: el.scrollTop,
+      moved: false,
+    };
+    setIsPanning(true);
+
+    const onMove = (ev: MouseEvent) => {
+      const origin = panOriginRef.current;
+      if (!origin || !canvasRef.current) return;
+      const dx = ev.clientX - origin.x;
+      const dy = ev.clientY - origin.y;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        origin.moved = true;
+      }
+      canvasRef.current.scrollLeft = origin.left - dx;
+      canvasRef.current.scrollTop = origin.top - dy;
+    };
+
+    const onUp = () => {
+      setIsPanning(false);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const handleCanvasClick = () => {
+    if (panOriginRef.current?.moved) {
+      panOriginRef.current = null;
+      return;
+    }
+    onClearSelection();
+  };
+
   const zoomOut = () => {
-    const prev = [...ZOOM_STEPS].reverse().find((z) => z < zoom - 0.01);
+    const prev = [...ZOOM_STEPS].reverse().find((z) => z < zoom - 0.02);
     if (prev) setZoom(prev);
   };
 
   const zoomIn = () => {
-    const next = ZOOM_STEPS.find((z) => z > zoom + 0.01);
+    const next = ZOOM_STEPS.find((z) => z > zoom + 0.02);
     if (next) setZoom(next);
   };
 
-  // Render groups back-to-front by depth so children draw above parent containers
   const sortedNodes = [...layout.nodes].sort((a, b) => a.depth - b.depth);
+  const svgW = layout.width + 24;
+  const svgH = layout.height + 24;
 
   return (
     <section className="pane diagram-pane" aria-label="Diagramme SVG">
       <header className="pane-header">
         <span className="pane-title">Diagram</span>
         <div className="diagram-controls">
+          <button
+            type="button"
+            className="icon-btn fit-btn"
+            onClick={fitToScreen}
+            title="Ajuster le graphe à la fenêtre"
+          >
+            Fit
+          </button>
+
           <div className="zoom-group" aria-label="Contrôles de zoom">
             <button
               type="button"
@@ -156,23 +236,25 @@ export const DiagramPane: React.FC<DiagramPaneProps> = ({
       </header>
 
       <div
-        className="diagram-canvas"
+        className={isPanning ? 'diagram-canvas panning' : 'diagram-canvas'}
         ref={canvasRef}
-        onClick={onClearSelection}
+        onMouseDown={handleMouseDown}
+        onClick={handleCanvasClick}
       >
         <div
           className="svg-stage"
           style={{
-            width: Math.max(layout.width * zoom + 120, 420),
-            height: Math.max(layout.height * zoom + 60, 320),
+            width: Math.max(svgW * zoom, 280),
+            height: Math.max(svgH * zoom, 240),
           }}
         >
           <svg
-            width={layout.width * zoom + 100}
-            height={layout.height * zoom + 20}
-            viewBox={`0 0 ${layout.width + 100} ${layout.height + 20}`}
+            width={svgW * zoom}
+            height={svgH * zoom}
+            viewBox={`0 0 ${svgW} ${svgH}`}
             role="img"
             aria-label="Graphe de calcul PyTorch"
+            className="diagram-svg"
           >
             <defs>
               <marker
@@ -188,7 +270,7 @@ export const DiagramPane: React.FC<DiagramPaneProps> = ({
               </marker>
             </defs>
 
-            <g transform="translate(10, 10)">
+            <g transform="translate(12, 12)">
               {sortedNodes
                 .filter((pn) => pn.node.kind === 'group' && pn.isOpen)
                 .map((pn) => (

@@ -59,7 +59,7 @@ class AdamWStep:
 
 export const adamwModule: ModuleSpec = {
   id: 'adamw',
-  title: '12. AdamW (1 pas d’optimisation)',
+  title: '14. AdamW (1 pas d’optimisation)',
   category: 'Vision, Finetuning & Algo',
   why: "Adapte le pas d'apprentissage par paramètre via les moments d'ordre 1 et 2 tout en appliquant une régularisation L2 découplée du gradient adaptatif.",
   bottlenecks: [

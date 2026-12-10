@@ -114,8 +114,8 @@ export const transformerSwigluModule: ModuleSpec = {
             children: [
               { id: 'sw_gate', label: 'W_gate + SiLU', subtitle: '512 → 1376', kind: 'linear-up', family: 'ff', row: 0, col: 0 },
               { id: 'sw_up', label: 'W_up', subtitle: '512 → 1376', kind: 'linear-up', family: 'ff', row: 0, col: 1 },
-              { id: 'sw_mul', label: '×', kind: 'op-circle', family: 'ff', row: 1, col: 0 },
-              { id: 'sw_down', label: 'W_down', subtitle: '1376 → 512', kind: 'linear-down', family: 'output', row: 2, col: 0 },
+              { id: 'sw_mul', label: '×', kind: 'op-circle', family: 'ff', row: 1, col: 0.5 },
+              { id: 'sw_down', label: 'W_down', subtitle: '1376 → 512', kind: 'linear-down', family: 'output', row: 2, col: 0.5 },
             ],
             edges: [
               { id: 'e_sw_ig', from: '__in__', to: 'sw_gate', kind: 'data' },

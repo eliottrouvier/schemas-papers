@@ -20,6 +20,7 @@ body,
   display: flex;
   height: 100vh;
   overflow: hidden;
+  position: relative;
 }
 
 /* Sidebar */
@@ -31,13 +32,14 @@ body,
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  z-index: 30;
 }
 
 .brand {
-  padding: 14px 16px;
+  padding: 12px 12px 12px 16px;
   border-bottom: 1px solid #e4e4e7;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
 }
 
@@ -48,9 +50,29 @@ body,
   color: #18181b;
 }
 
-.brand-count {
-  font-size: 11px;
-  color: #71717a;
+.sidebar-close-btn {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sidebar-search {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.search-input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 12px;
+  color: #18181b;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #7c3aed;
 }
 
 .sidebar-nav {
@@ -103,6 +125,12 @@ body,
   font-weight: 500;
 }
 
+.nav-empty {
+  padding: 12px;
+  font-size: 12px;
+  color: #71717a;
+}
+
 /* Main Workspace */
 .workspace {
   flex: 1;
@@ -116,14 +144,19 @@ body,
 .module-header {
   border-bottom: 1px solid #e4e4e7;
   background: #ffffff;
-  padding: 10px 18px;
+  padding: 10px 16px;
 }
 
 .module-header-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 14px;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sidebar-toggle-btn {
+  font-size: 14px;
+  padding: 2px 6px;
 }
 
 .module-title {
@@ -217,15 +250,23 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .pane-title {
   font-size: 12px;
   font-weight: 600;
   color: #52525b;
+  white-space: nowrap;
 }
 
 /* Code Pane */
+.code-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .variant-toggle {
   display: inline-flex;
   background: #ececef;
@@ -256,8 +297,17 @@ body,
   overflow: auto;
   padding: 10px 0 24px;
   font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: 12.2px;
   line-height: 1.55;
+}
+
+.code-lines {
+  min-width: max-content;
+}
+
+.code-lines.wrapped {
+  min-width: 0;
+  width: 100%;
 }
 
 .code-line {
@@ -284,18 +334,23 @@ body,
 }
 
 .line-number {
-  width: 42px;
+  width: 38px;
   flex-shrink: 0;
   text-align: right;
-  padding-right: 12px;
+  padding-right: 10px;
   color: #a1a1aa;
   user-select: none;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .line-content {
   white-space: pre;
   font-family: inherit;
+}
+
+.code-lines.wrapped .line-content {
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* Syntax Highlighting (ByHand light theme) */
@@ -333,7 +388,7 @@ body,
 .diagram-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .zoom-group {
@@ -359,8 +414,19 @@ body,
   color: #18181b;
 }
 
+.icon-btn.active-pill {
+  background: #ececef;
+  color: #18181b;
+  font-weight: 600;
+}
+
+.fit-btn {
+  font-weight: 500;
+  border-color: #e4e4e7;
+}
+
 .zoom-readout {
-  min-width: 46px;
+  min-width: 44px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -408,9 +474,47 @@ body,
   justify-content: center;
   align-items: flex-start;
   padding: 12px;
+  cursor: grab;
+  user-select: none;
+}
+
+.diagram-canvas.panning {
+  cursor: grabbing;
+}
+
+.diagram-svg {
+  user-select: none;
+  display: block;
 }
 
 .svg-stage {
   display: flex;
   justify-content: center;
+}
+
+/* Responsive behavior below 1024px & 720px */
+@media (max-width: 1023px) {
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+  }
+}
+
+@media (max-width: 719px) {
+  .split-pane {
+    flex-direction: column;
+  }
+
+  .split-left,
+  .split-right {
+    width: 100% !important;
+    height: 50%;
+  }
+
+  .split-divider {
+    display: none;
+  }
 }

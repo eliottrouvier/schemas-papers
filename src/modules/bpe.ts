@@ -100,7 +100,7 @@ class SimpleBPE:
 
 export const bpeModule: ModuleSpec = {
   id: 'bpe',
-  title: '14. BPE (Byte Pair Encoding)',
+  title: '15. BPE (Byte Pair Encoding)',
   category: 'Vision, Finetuning & Algo',
   why: 'Construit un vocabulaire sous-mot compact sans mots inconnus (OOV), équilibrant longueur de séquence et taille de la matrice d’embedding.',
   bottlenecks: [

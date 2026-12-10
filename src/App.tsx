@@ -20,8 +20,17 @@ import { SplitPane } from './components/SplitPane';
 import { CodePane } from './components/CodePane';
 import { DiagramPane } from './components/DiagramPane';
 
+function getInitialModuleId(): string {
+  const hash = window.location.hash.replace(/^#/, '').trim();
+  if (hash && MODULES.some((m) => m.id === hash)) {
+    return hash;
+  }
+  return MODULES[0].id;
+}
+
 export const App: React.FC = () => {
-  const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
+  const [activeModuleId, setActiveModuleId] = useState<string>(getInitialModuleId);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => window.innerWidth >= 1024);
   const [variant, setVariant] = useState<CodeVariant>('standard');
   const [showHeads, setShowHeads] = useState<boolean>(true);
   const [paperDirection, setPaperDirection] = useState<boolean>(false);
@@ -31,13 +40,31 @@ export const App: React.FC = () => {
     [activeModuleId]
   );
 
+  // Keep URL hash synchronized with active module
+  useEffect(() => {
+    const targetHash = `#${activeModule.id}`;
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash);
+    }
+  }, [activeModule.id]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = window.location.hash.replace(/^#/, '').trim();
+      if (next && MODULES.some((m) => m.id === next)) {
+        setActiveModuleId(next);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const nodeIndex = useMemo(() => buildNodeIndex(activeModule.root), [activeModule]);
 
   const [syncState, setSyncState] = useState<SyncState>(() =>
     createInitialSyncState(activeModule.root)
   );
 
-  // Reset sync state when switching modules
   useEffect(() => {
     setSyncState(createInitialSyncState(activeModule.root));
   }, [activeModule]);
@@ -75,6 +102,13 @@ export const App: React.FC = () => {
     () => getLinesForNode(activeModule, syncState.selectedNodeId, variant),
     [activeModule, syncState.selectedNodeId, variant]
   );
+
+  const handleSelectModule = useCallback((id: string) => {
+    setActiveModuleId(id);
+    if (window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+  }, []);
 
   const handleSelectNode = useCallback((nodeId: string) => {
     setSyncState((prev) => selectNodeFromDiagram(prev, nodeId));
@@ -129,11 +163,17 @@ export const App: React.FC = () => {
       <Sidebar
         modules={MODULES}
         activeId={activeModule.id}
-        onSelect={setActiveModuleId}
+        isOpen={sidebarOpen}
+        onSelect={handleSelectModule}
+        onClose={() => setSidebarOpen(false)}
       />
 
       <main className="workspace">
-        <ModuleHeader module={activeModule} />
+        <ModuleHeader
+          module={activeModule}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={() => setSidebarOpen((o) => !o)}
+        />
         <SplitPane
           left={
             <CodePane
@@ -148,6 +188,7 @@ export const App: React.FC = () => {
           }
           right={
             <DiagramPane
+              moduleId={activeModule.id}
               layout={layout}
               selectedNodeId={syncState.selectedNodeId}
               selectionSource={syncState.selectionSource}

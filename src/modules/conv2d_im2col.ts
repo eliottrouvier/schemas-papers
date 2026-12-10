@@ -48,7 +48,7 @@ class Conv2DIm2Col(nn.Module):
 
 export const conv2dIm2colModule: ModuleSpec = {
   id: 'conv2d_im2col',
-  title: '11. Conv2D (im2col / unfold)',
+  title: '13. Conv2D (im2col / unfold)',
   category: 'Vision, Finetuning & Algo',
   why: 'Extrait des motifs spatiaux invariants par translation tout en ramenant la convolution 2D à un GEMM (produit matriciel dense) ultra-optimisé sur GPU.',
   bottlenecks: [

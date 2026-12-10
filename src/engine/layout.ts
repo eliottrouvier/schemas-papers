@@ -14,8 +14,9 @@ export interface LayoutOptions {
 
 const GAP_X = 28;
 const GAP_Y = 30;
-const GROUP_PAD_X = 24;
-const GROUP_PAD_TOP = 40;
+const GROUP_PAD_X = 26;
+const GROUP_TITLE_H = 28;
+const GROUP_PAD_TOP = 42;
 const GROUP_PAD_BOTTOM = 22;
 const ROOT_PAD_X = 48;
 const ROOT_PAD_Y = 28;
@@ -33,8 +34,8 @@ interface MeasuredTree {
 }
 
 function getLeafSize(node: DiagramNode, showHeads: boolean): { width: number; height: number } {
-  const labelBonus = Math.max(0, node.label.length - 12) * 5.5;
-  const subBonus = node.subtitle ? Math.max(0, node.subtitle.length - 14) * 4 : 0;
+  const labelBonus = Math.max(0, node.label.length - 12) * 6.0;
+  const subBonus = node.subtitle ? Math.max(0, node.subtitle.length - 14) * 5.0 : 0;
   const extraW = Math.max(labelBonus, subBonus);
 
   switch (node.kind) {
@@ -52,14 +53,14 @@ function getLeafSize(node: DiagramNode, showHeads: boolean): { width: number; he
     case 'ff-hex':
       return { width: Math.max(148, 134 + extraW), height: 54 };
     case 'mask':
-      return { width: Math.max(124, 112 + extraW), height: 54 };
+      return { width: Math.max(128, 114 + extraW), height: 54 };
     case 'softmax':
-      return { width: Math.max(120, 110 + extraW), height: 48 };
+      return { width: Math.max(124, 112 + extraW), height: 48 };
     case 'group':
       return { width: Math.max(220, 180 + extraW), height: 40 };
     case 'box':
     default:
-      return { width: Math.max(132, 118 + extraW), height: 44 };
+      return { width: Math.max(136, 122 + extraW), height: 44 };
   }
 }
 
@@ -91,16 +92,26 @@ function measureNode(
   }
   const sortedRows = Array.from(rowMap.keys()).sort((a, b) => a - b);
 
-  // Compute column centers for multi-column alignment
+  // Compute column centers from integer column slots first so fractional cols (e.g. 0.5) interpolate cleanly
   const colHalfWidth = new Map<number, number>();
   for (const row of sortedRows) {
     const rowItems = rowMap.get(row)!;
     const isSingleOpenGroup = rowItems.length === 1 && rowItems[0].isOpen;
     if (isSingleOpenGroup) continue;
     for (const item of rowItems) {
+      if (!Number.isInteger(item.node.col)) continue;
       const half = item.width / 2;
       const prev = colHalfWidth.get(item.node.col) ?? 0;
       if (half > prev) colHalfWidth.set(item.node.col, half);
+    }
+  }
+
+  // Fallback if all columns are fractional
+  if (colHalfWidth.size === 0) {
+    for (const mc of measuredChildren) {
+      const half = mc.width / 2;
+      const prev = colHalfWidth.get(mc.node.col) ?? 0;
+      if (half > prev) colHalfWidth.set(mc.node.col, half);
     }
   }
 
@@ -122,7 +133,25 @@ function measureNode(
 
   const gridWidth = cursor;
 
-  // Position each row (swap top/bottom group padding when flipping vertically so the title bar stays clear)
+  function resolveColCenter(col: number): number {
+    if (colCenter.has(col)) return colCenter.get(col)!;
+    if (sortedCols.length === 0) return 0;
+    if (col <= sortedCols[0]) return colCenter.get(sortedCols[0])!;
+    if (col >= sortedCols[sortedCols.length - 1]) {
+      return colCenter.get(sortedCols[sortedCols.length - 1])!;
+    }
+    for (let i = 0; i < sortedCols.length - 1; i++) {
+      const c0 = sortedCols[i];
+      const c1 = sortedCols[i + 1];
+      if (col > c0 && col < c1) {
+        const t = (col - c0) / (c1 - c0);
+        return colCenter.get(c0)! * (1 - t) + colCenter.get(c1)! * t;
+      }
+    }
+    return gridWidth / 2;
+  }
+
+  // Swap top/bottom padding when flipping vertically so the 28px title bar stays clear
   const padX = isRoot ? ROOT_PAD_X : GROUP_PAD_X;
   const padTop = isRoot ? ROOT_PAD_Y : paperDirection ? GROUP_PAD_BOTTOM : GROUP_PAD_TOP;
   const padBottom = isRoot ? ROOT_PAD_Y : paperDirection ? GROUP_PAD_TOP : GROUP_PAD_BOTTOM;
@@ -137,15 +166,12 @@ function measureNode(
     const rowItems = rowMap.get(row)!.slice().sort((a, b) => a.node.col - b.node.col);
     const rowHeight = Math.max(...rowItems.map((m) => m.height));
 
-    // Initial x placement based on column centers
     const rowPositions = rowItems.map((item) => {
       let cx: number;
       if (rowItems.length === 1 && item.isOpen) {
         cx = gridWidth > 0 ? gridWidth / 2 : item.width / 2;
-      } else if (colCenter.has(item.node.col)) {
-        cx = colCenter.get(item.node.col)!;
       } else {
-        cx = gridWidth / 2;
+        cx = resolveColCenter(item.node.col);
       }
       return { item, x: cx - item.width / 2 };
     });
@@ -216,7 +242,6 @@ function flattenMeasured(
     depth,
   };
 
-  // Root is an invisible layout frame; all non-root nodes are rendered
   if (depth > 0) {
     outNodes.push(positioned);
   }
@@ -243,6 +268,7 @@ function routeEdgesForContainer(
   container: DiagramNode,
   containerPos: PositionedNode,
   nodeMap: Map<string, PositionedNode>,
+  paperDirection: boolean,
   outEdges: RoutedEdge[]
 ): void {
   const edges: DiagramEdge[] = container.edges ?? [];
@@ -262,7 +288,7 @@ function routeEdgesForContainer(
     if (edge.kind === 'skip') {
       const startX = fromPos.x + fromPos.width / 2;
       const startY = isFromPort
-        ? fromPos.y + GROUP_PAD_TOP - 10
+        ? fromPos.y + (paperDirection ? 10 : GROUP_PAD_TOP - 10)
         : fromPos.y + fromPos.height + 10;
       const endX = toPos.x + toPos.width;
       const endY = toPos.y + toPos.height / 2;
@@ -308,11 +334,15 @@ function routeEdgesForContainer(
       continue;
     }
 
-    // Standard data flow edge
+    // Standard data flow edge: stop short of the 28px title bar on the side that holds the title bar
     const x1 = isFromPort ? toPos.x + toPos.width / 2 : fromPos.x + fromPos.width / 2;
-    const y1 = isFromPort ? fromPos.y + 30 : fromPos.y + fromPos.height;
+    const y1 = isFromPort
+      ? fromPos.y + (paperDirection ? 0 : GROUP_TITLE_H)
+      : fromPos.y + fromPos.height;
     const x2 = isToPort ? fromPos.x + fromPos.width / 2 : toPos.x + toPos.width / 2;
-    const y2 = isToPort ? toPos.y + toPos.height : toPos.y;
+    const y2 = isToPort
+      ? toPos.y + toPos.height - (paperDirection ? GROUP_TITLE_H : 0)
+      : toPos.y;
 
     let points: Array<{ x: number; y: number }>;
     if (Math.abs(x1 - x2) < 2) {
@@ -334,6 +364,7 @@ function routeEdgesForContainer(
       id: edge.id,
       kind: 'data',
       points,
+      toPort: isToPort,
       label: edge.label,
       labelPos: edge.label
         ? { x: (x1 + x2) / 2 + 8, y: (y1 + y2) / 2 }
@@ -390,7 +421,7 @@ export function computeLayout(root: DiagramNode, options: LayoutOptions): Comput
 
   const edges: RoutedEdge[] = [];
   for (const c of containers) {
-    routeEdgesForContainer(c.node, c.positioned, nodeMap, edges);
+    routeEdgesForContainer(c.node, c.positioned, nodeMap, options.paperDirection, edges);
   }
 
   const baseLayout: ComputedLayout = {

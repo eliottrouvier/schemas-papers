@@ -86,6 +86,7 @@ export interface RoutedEdge {
   id: string;
   kind: 'data' | 'skip' | 'tie';
   points: Array<{ x: number; y: number }>;
+  toPort?: boolean;
   label?: string;
   labelPos?: { x: number; y: number };
   skipJunction?: { x: number; y: number };

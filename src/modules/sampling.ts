@@ -58,7 +58,7 @@ class NucleusSampler(nn.Module):
 
 export const samplingModule: ModuleSpec = {
   id: 'sampling',
-  title: '8. Sampling LLM (Temp, Top-k, Top-p)',
+  title: '9. Sampling LLM (Temp, Top-k, Top-p)',
   category: 'Normalisation & Losses',
   why: 'Contrôle le compromis entre cohérence déterministe et diversité créative lors du décodage autoregressif token par token.',
   bottlenecks: [

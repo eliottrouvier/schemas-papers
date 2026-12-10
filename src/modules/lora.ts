@@ -44,7 +44,7 @@ class LoRALinear(nn.Module):
 
 export const loraModule: ModuleSpec = {
   id: 'lora',
-  title: '9. LoRA (Low-Rank Adaptation)',
+  title: '11. LoRA (Low-Rank Adaptation)',
   category: 'Vision, Finetuning & Algo',
   why: 'Adapte un grand modèle pré-entraîné avec une fraction minime de paramètres entraînables en supposant que la mise à jour des poids est de rang faible.',
   bottlenecks: [

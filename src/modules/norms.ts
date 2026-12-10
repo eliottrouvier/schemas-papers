@@ -69,7 +69,7 @@ class NormalizationSuite(nn.Module):
 
 export const normsModule: ModuleSpec = {
   id: 'norms',
-  title: '6. LayerNorm vs RMSNorm vs BatchNorm',
+  title: '7. LayerNorm vs RMSNorm vs BatchNorm',
   category: 'Normalisation & Losses',
   why: "Stabilise les distributions d'activations et accélère la convergence, chaque variante choisissant des axes de normalisation adaptés aux séquences ou aux images.",
   bottlenecks: [
@@ -100,7 +100,7 @@ export const normsModule: ModuleSpec = {
         col: 0,
         children: [
           { id: 'ln_stats', label: 'μ, σ² (dim=-1)', subtitle: '(B, T, 1)', kind: 'box', family: 'norm', row: 0, col: 0 },
-          { id: 'ln_norm', label: '(x - μ) / √σ²', kind: 'op-circle', family: 'norm', row: 1, col: 0 },
+          { id: 'ln_norm', label: 'Normalize', subtitle: '(x - μ) / √(σ² + ε)', kind: 'box', family: 'norm', row: 1, col: 0 },
           { id: 'ln_affine', label: 'γ · x̂ + β', subtitle: 'scale & shift', kind: 'box', family: 'output', row: 2, col: 0 },
         ],
         edges: [
@@ -142,7 +142,7 @@ export const normsModule: ModuleSpec = {
         col: 2,
         children: [
           { id: 'bn_stats', label: 'μ, σ² (B, T)', subtitle: '(1, 1, D)', kind: 'box', family: 'norm', row: 0, col: 0 },
-          { id: 'bn_norm', label: '(x - μ) / √σ²', kind: 'op-circle', family: 'norm', row: 1, col: 0 },
+          { id: 'bn_norm', label: 'Normalize', subtitle: '(x - μ) / √(σ² + ε)', kind: 'box', family: 'norm', row: 1, col: 0 },
           { id: 'bn_affine', label: 'γ · x̂ + β', subtitle: 'par canal D', kind: 'box', family: 'output', row: 2, col: 0 },
         ],
         edges: [

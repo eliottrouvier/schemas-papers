@@ -47,7 +47,7 @@ class ViTPatchEmbedding(nn.Module):
 
 export const vitPatchModule: ModuleSpec = {
   id: 'vit_patch',
-  title: '10. Patch Embedding & ViT',
+  title: '12. Patch Embedding & ViT',
   category: 'Vision, Finetuning & Algo',
   why: 'Convertit une image 2D en séquence de tokens compatible avec une architecture Transformer standard sans biais inductif convolutif fort.',
   bottlenecks: [

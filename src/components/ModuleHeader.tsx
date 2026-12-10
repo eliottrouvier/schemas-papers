@@ -3,12 +3,28 @@ import { ModuleSpec } from '../types/diagram';
 
 interface ModuleHeaderProps {
   module: ModuleSpec;
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
 }
 
-export const ModuleHeader: React.FC<ModuleHeaderProps> = ({ module }) => {
+export const ModuleHeader: React.FC<ModuleHeaderProps> = ({
+  module,
+  sidebarOpen,
+  onToggleSidebar,
+}) => {
   return (
     <header className="module-header">
       <div className="module-header-top">
+        <button
+          type="button"
+          className="icon-btn sidebar-toggle-btn"
+          aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? 'Masquer la barre latérale' : 'Afficher la barre latérale'}
+          title={sidebarOpen ? 'Masquer les modules' : 'Afficher les modules'}
+          onClick={onToggleSidebar}
+        >
+          ☰
+        </button>
         <h1 className="module-title">{module.title}</h1>
         <p className="module-why">{module.why}</p>
       </div>

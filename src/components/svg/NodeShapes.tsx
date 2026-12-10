@@ -105,10 +105,12 @@ export const NodeShape: React.FC<NodeShapesProps> = ({
   const renderHintPill = () => {
     if (!isSelected || !node.collapsible) return null;
     const hintText = isOpen ? 'Enter to close' : 'Enter to open';
-    const pillW = 88;
-    const pillH = 20;
-    const pillX = x + width + 8;
-    const pillY = isOpen ? y + 6 : y + (height - pillH) / 2;
+    const pillW = 86;
+    const pillH = 18;
+    // Place pill neatly inside the top-right of the title bar (or top-right above a closed box)
+    // so it never overlaps right-side residual skip wires.
+    const pillX = isOpen ? x + width - pillW - 6 : x + width - pillW;
+    const pillY = isOpen ? y + 5 : y - pillH - 4;
 
     return (
       <g className="hint-pill" pointerEvents="none">
@@ -117,14 +119,14 @@ export const NodeShape: React.FC<NodeShapesProps> = ({
           y={pillY}
           width={pillW}
           height={pillH}
-          rx={10}
+          rx={9}
           fill="#18181b"
         />
         <text
           x={pillX + pillW / 2}
           y={pillY + pillH / 2 + 0.5}
           fill="#ffffff"
-          fontSize={10}
+          fontSize={9.5}
           fontWeight={500}
           textAnchor="middle"
           dominantBaseline="middle"

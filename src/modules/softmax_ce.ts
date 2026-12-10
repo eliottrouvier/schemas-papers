@@ -41,7 +41,7 @@ class StableCrossEntropy(nn.Module):
 
 export const softmaxCeModule: ModuleSpec = {
   id: 'softmax_ce',
-  title: '7. Softmax stable & Cross-Entropy',
+  title: '8. Softmax stable & Cross-Entropy',
   category: 'Normalisation & Losses',
   why: "Transforme des logits arbitraires en distribution de probabilité et mesure l'écart à la cible sans risque d'overflow numérique.",
   bottlenecks: [

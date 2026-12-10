@@ -60,7 +60,7 @@ export const EdgePaths: React.FC<EdgePathsProps> = ({ edges }) => {
               stroke={isTie ? '#a1a1aa' : isSkip ? '#71717a' : '#71717a'}
               strokeWidth={isTie ? 1.25 : 1.4}
               strokeDasharray={isTie ? '4 4' : undefined}
-              markerEnd={isTie ? undefined : 'url(#byhand-arrow)'}
+              markerEnd={isTie || edge.toPort ? undefined : 'url(#byhand-arrow)'}
             />
             {edge.skipJunction && (
               <circle
