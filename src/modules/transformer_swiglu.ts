@@ -1,7 +1,6 @@
 import { ModuleSpec } from '../types/diagram';
 
-const codeStandard = `import math
-import torch
+const codeStandard = `import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
@@ -25,9 +24,11 @@ class TransformerBlock(nn.Module):
         self.ffn = SwiGLU(d_model, d_ff)
 
     def forward(self, x):
-        # Pre-Norm Residual Block: x (B, T, D)
+        # Pre-Norm Causal Residual Block: x (B, T, D)
+        T = x.size(1)
+        mask = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1)
         h = self.norm1(x)
-        attn_out, _ = self.attn(h, h, h, need_weights=False)
+        attn_out, _ = self.attn(h, h, h, attn_mask=mask, is_causal=True, need_weights=False)
         x = x + attn_out
         x = x + self.ffn(self.norm2(x))
         return x`;
@@ -58,18 +59,21 @@ class TransformerBlock(nn.Module):
         self.ffn = SwiGLU(d_model, d_ff)
 
     def forward(self, x):
-        # Pre-Norm Residual Block: x (B, T, D)
+        # Pre-Norm Causal Residual Block: x (B, T, D)
+        T = x.size(1)
+        mask = torch.triu(torch.ones(T, T, device=x.device, dtype=torch.bool), diagonal=1)
         h = self.norm1(x)
-        attn_out, _ = self.attn(h, h, h, need_weights=False)
+        attn_out, _ = self.attn(h, h, h, attn_mask=mask, is_causal=True, need_weights=False)
         x = x + attn_out
         x = x + self.ffn(self.norm2(x))
         return x`;
 
 export const transformerSwigluModule: ModuleSpec = {
   id: 'transformer_swiglu',
-  title: '5. Bloc Transformer + SwiGLU',
+  title: '6. Bloc Transformer + SwiGLU',
   category: 'Attention & Transformer',
   why: 'Combine routage informationnel entre tokens (Attention) et transformation non linéaire riche par token (SwiGLU) tout en stabilisant le flux de gradient sur des réseaux très profonds.',
+  equationLatex: String.raw`\mathrm{SwiGLU}(x)=\big(\mathrm{SiLU}(xW_g)\odot xW_u\big)W_d`,
   bottlenecks: [
     "Pourquoi Pre-Norm stabilise l'entraînement comparé à Post-Norm (le chemin résiduel reste un raccourci d'identité propre pour le gradient).",
     'Pourquoi SwiGLU réduit d_ff à ≈ 8/3 D (3 matrices au lieu de 2) pour conserver le même budget de paramètres que le FFN 4D.',
@@ -98,7 +102,7 @@ export const transformerSwigluModule: ModuleSpec = {
         col: 0,
         children: [
           { id: 'tb_norm1', label: 'RMS', kind: 'op-circle', family: 'norm', row: 0, col: 0 },
-          { id: 'tb_attn', label: 'Self-Attention', subtitle: '8 heads', kind: 'group', family: 'attention', row: 1, col: 0 },
+          { id: 'tb_attn', label: 'Causal Attention', subtitle: '8 heads', kind: 'group', family: 'attention', row: 1, col: 0 },
           { id: 'tb_add1', label: '+', kind: 'op-circle', family: 'structure', row: 2, col: 0 },
           { id: 'tb_norm2', label: 'RMS', kind: 'op-circle', family: 'norm', row: 3, col: 0 },
           {
@@ -148,18 +152,18 @@ export const transformerSwigluModule: ModuleSpec = {
     ],
   },
   bindings: [
-    { nodeId: 'tb_in', standardLines: [25, 26], einsumLines: [26, 27] },
-    { nodeId: 'tb_layer', standardLines: [17, 18], einsumLines: [18, 19] },
-    { nodeId: 'tb_norm1', standardLines: [20, 27], einsumLines: [21, 28] },
-    { nodeId: 'tb_attn', standardLines: [21, 28], einsumLines: [22, 29] },
-    { nodeId: 'tb_add1', standardLines: [29], einsumLines: [30] },
-    { nodeId: 'tb_norm2', standardLines: [22, 30], einsumLines: [23, 31] },
-    { nodeId: 'tb_swiglu', standardLines: [6, 23, 30], einsumLines: [5, 24, 31] },
-    { nodeId: 'sw_gate', standardLines: [9, 15], einsumLines: [8, 14] },
-    { nodeId: 'sw_up', standardLines: [10, 15], einsumLines: [9, 15] },
-    { nodeId: 'sw_mul', standardLines: [15], einsumLines: [16] },
-    { nodeId: 'sw_down', standardLines: [11, 15], einsumLines: [10, 16] },
-    { nodeId: 'tb_add2', standardLines: [30], einsumLines: [31] },
-    { nodeId: 'tb_out', standardLines: [31], einsumLines: [32] },
+    { nodeId: 'tb_in', standardLines: [24, 25], einsumLines: [26, 27] },
+    { nodeId: 'tb_layer', standardLines: [16, 17], einsumLines: [18, 19] },
+    { nodeId: 'tb_norm1', standardLines: [19, 28], einsumLines: [21, 30] },
+    { nodeId: 'tb_attn', standardLines: [20, 26, 27, 29], einsumLines: [22, 28, 29, 31] },
+    { nodeId: 'tb_add1', standardLines: [30], einsumLines: [32] },
+    { nodeId: 'tb_norm2', standardLines: [21, 31], einsumLines: [23, 33] },
+    { nodeId: 'tb_swiglu', standardLines: [5, 22, 31], einsumLines: [5, 24, 33] },
+    { nodeId: 'sw_gate', standardLines: [8, 14], einsumLines: [8, 14] },
+    { nodeId: 'sw_up', standardLines: [9, 14], einsumLines: [9, 15] },
+    { nodeId: 'sw_mul', standardLines: [14], einsumLines: [16] },
+    { nodeId: 'sw_down', standardLines: [10, 14], einsumLines: [10, 16] },
+    { nodeId: 'tb_add2', standardLines: [31], einsumLines: [33] },
+    { nodeId: 'tb_out', standardLines: [32], einsumLines: [34] },
   ],
 };

@@ -44,72 +44,18 @@ const codeStandard = `class SimpleBPE:
             ids = self.merge(ids, pair, self.merges[pair])
         return ids`;
 
-const codeEinsum = `import torch
-
-class SimpleBPE:
-    def __init__(self):
-        self.merges = {}
-
-    def get_stats(self, ids):
-        if len(ids) < 2:
-            return {}
-        # Comptage de paires via produit de masques one-hot sur les IDs locaux
-        t = torch.tensor(ids, dtype=torch.long)
-        uniq, inv = torch.unique(t, return_inverse=True)
-        K = uniq.size(0)
-        oh = torch.nn.functional.one_hot(inv, K).float()
-        mat = torch.einsum('ni,nj->ij', oh[:-1], oh[1:]).long()
-        counts = {}
-        nz = (mat > 0).nonzero(as_tuple=False)
-        for r, c in nz.tolist():
-            counts[(int(uniq[r]), int(uniq[c]))] = int(mat[r, c])
-        return counts
-
-    def merge(self, ids, pair, new_id):
-        out, i = [], 0
-        while i < len(ids):
-            if i + 1 < len(ids) and ids[i] == pair[0] and ids[i + 1] == pair[1]:
-                out.append(new_id)
-                i += 2
-            else:
-                out.append(ids[i])
-                i += 1
-        return out
-
-    def train(self, text, num_merges=16):
-        ids = list(text.encode('utf-8'))
-        for step in range(num_merges):
-            stats = self.get_stats(ids)
-            if not stats:
-                break
-            top_pair = max(stats, key=lambda p: (stats[p], p))
-            new_id = 256 + step
-            ids = self.merge(ids, top_pair, new_id)
-            self.merges[top_pair] = new_id
-        return ids
-
-    def encode(self, text):
-        ids = list(text.encode('utf-8'))
-        while len(ids) >= 2:
-            stats = self.get_stats(ids)
-            pair = min(stats, key=lambda p: self.merges.get(p, float('inf')))
-            if pair not in self.merges:
-                break
-            ids = self.merge(ids, pair, self.merges[pair])
-        return ids`;
-
 export const bpeModule: ModuleSpec = {
   id: 'bpe',
-  title: '15. BPE (Byte Pair Encoding)',
+  title: '16. BPE (Byte Pair Encoding)',
   category: 'Vision, Finetuning & Algo',
   why: 'Construit un vocabulaire sous-mot compact sans mots inconnus (OOV), équilibrant longueur de séquence et taille de la matrice d’embedding.',
+  equationLatex: String.raw`(a^*,b^*) = \arg\max_{(a,b)} \mathrm{freq}(a,b) \;\mapsto\; \mathrm{new\_id}`,
   bottlenecks: [
     "Pourquoi l'ordre exact d'application des merges appris (rang le plus bas en premier) est critique à l'encodage.",
     "Impact de la taille du vocabulaire sur le coût de la LM Head et la compression (surtout hors anglais, chiffres et code).",
     'Rôle de la pré-tokenisation par regex (ex: GPT-4) pour éviter des fusions absurdes à cheval sur la ponctuation.',
   ],
   codeStandard,
-  codeEinsum,
   root: {
     id: 'bpe_root',
     label: 'SimpleBPE',
@@ -132,7 +78,7 @@ export const bpeModule: ModuleSpec = {
         col: 0,
         children: [
           { id: 'bpe_stats', label: 'Count Pairs', subtitle: '(a, b) → freq', kind: 'box', family: 'structure', row: 0, col: 0 },
-          { id: 'bpe_top', label: 'Argmax Pair', subtitle: 'top_pair', kind: 'op-circle', family: 'attention', row: 1, col: 0 },
+          { id: 'bpe_top', label: 'Argmax Pair', subtitle: 'top_pair', kind: 'box', family: 'attention', row: 1, col: 0 },
           { id: 'bpe_merge', label: 'Merge & Record', subtitle: 'new_id = 256+k', kind: 'box', family: 'output', row: 2, col: 0 },
         ],
         edges: [
@@ -153,13 +99,13 @@ export const bpeModule: ModuleSpec = {
     ],
   },
   bindings: [
-    { nodeId: 'bpe_in', standardLines: [23, 35], einsumLines: [33, 45] },
-    { nodeId: 'bpe_bytes', standardLines: [24, 36], einsumLines: [34, 46] },
-    { nodeId: 'bpe_train', standardLines: [23, 25], einsumLines: [33, 35] },
-    { nodeId: 'bpe_stats', standardLines: [5, 6, 7, 8, 9, 26], einsumLines: [7, 14, 15, 36] },
-    { nodeId: 'bpe_top', standardLines: [29], einsumLines: [39] },
-    { nodeId: 'bpe_merge', standardLines: [11, 15, 16, 30, 31, 32], einsumLines: [22, 25, 26, 40, 41, 42] },
-    { nodeId: 'bpe_encode', standardLines: [35, 37, 38, 39, 40, 41, 42], einsumLines: [45, 47, 48, 49, 50, 51, 52] },
-    { nodeId: 'bpe_out', standardLines: [33, 43], einsumLines: [43, 53] },
+    { nodeId: 'bpe_in', standardLines: [23, 35] },
+    { nodeId: 'bpe_bytes', standardLines: [24, 36] },
+    { nodeId: 'bpe_train', standardLines: [23, 25] },
+    { nodeId: 'bpe_stats', standardLines: [5, 6, 7, 8, 9, 26] },
+    { nodeId: 'bpe_top', standardLines: [29] },
+    { nodeId: 'bpe_merge', standardLines: [11, 15, 16, 30, 31, 32] },
+    { nodeId: 'bpe_encode', standardLines: [35, 37, 38, 39, 40, 41, 42] },
+    { nodeId: 'bpe_out', standardLines: [33, 43] },
   ],
 };

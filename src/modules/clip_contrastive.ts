@@ -48,9 +48,10 @@ class CLIPContrastiveLoss(nn.Module):
 
 export const clipContrastiveModule: ModuleSpec = {
   id: 'clip_contrastive',
-  title: '10. Contrastive Loss / CLIP',
+  title: '11. Contrastive Loss / CLIP',
   category: 'Normalisation & Losses',
   why: 'Aligne deux modalités (image et texte) dans un espace latent partagé permettant la classification zero-shot et la recherche multimodale.',
+  equationLatex: String.raw`\mathcal{L}=\tfrac{1}{2}\big(\mathrm{CE}(e^t \hat{I}\hat{T}^\top, y)+\mathrm{CE}(e^t \hat{T}\hat{I}^\top, y)\big)`,
   bottlenecks: [
     'Pourquoi CLIP nécessite de très grands batchs N : les N - 1 autres paires du batch servent de négatifs contrastifs (InfoNCE).',
     'Rôle du paramètre de température apprenable logit_scale et pourquoi il doit être clampé (max=100) pour éviter une instabilité de gradient.',

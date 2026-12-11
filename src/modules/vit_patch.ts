@@ -47,9 +47,10 @@ class ViTPatchEmbedding(nn.Module):
 
 export const vitPatchModule: ModuleSpec = {
   id: 'vit_patch',
-  title: '12. Patch Embedding & ViT',
+  title: '13. Patch Embedding & ViT',
   category: 'Vision, Finetuning & Algo',
   why: 'Convertit une image 2D en séquence de tokens compatible avec une architecture Transformer standard sans biais inductif convolutif fort.',
+  equationLatex: String.raw`z_0 = [x_{\mathrm{cls}};\, x_p^1 E;\, \dots;\, x_p^N E] + E_{\mathrm{pos}}`,
   bottlenecks: [
     'Pourquoi une Conv2d(kernel_size=P, stride=P) est strictement équivalente à un découpage en patchs suivi d’une projection linéaire.',
     'Sensibilité quadratique à la taille des patchs P : diviser P par 2 multiplie le nombre de tokens N par 4 et le coût d’attention par 16.',
@@ -79,7 +80,7 @@ export const vitPatchModule: ModuleSpec = {
         children: [
           { id: 'vit_conv', label: 'Patchify + Linear', subtitle: 'Conv2d k=P, s=P', kind: 'embedding', family: 'embedding', row: 0, col: 0 },
           { id: 'vit_cls', label: 'Prepend [CLS]', subtitle: '(B, N+1, D)', kind: 'box', family: 'structure', row: 1, col: 0 },
-          { id: 'vit_pos', label: '+ Pos Embed', subtitle: '(1, N+1, D)', kind: 'op-circle', family: 'embedding', row: 2, col: 0 },
+          { id: 'vit_pos', label: '+ Pos Embed', subtitle: '(1, N+1, D)', kind: 'box', family: 'embedding', row: 2, col: 0 },
         ],
         edges: [
           { id: 'e_vi_0', from: '__in__', to: 'vit_conv', kind: 'data' },

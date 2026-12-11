@@ -4,11 +4,14 @@ const codeStandard = `import torch
 import torch.nn as nn
 
 class NormalizationSuite(nn.Module):
-    def __init__(self, d_model=512, eps=1e-5):
+    def __init__(self, d_model=512, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps
+        self.momentum = momentum
         self.gamma = nn.Parameter(torch.ones(d_model))
         self.beta = nn.Parameter(torch.zeros(d_model))
+        self.register_buffer('running_mean', torch.zeros(1, 1, d_model))
+        self.register_buffer('running_var', torch.ones(1, 1, d_model))
 
     def layer_norm(self, x):
         # x: (B, T, D) -> réduit sur D (dim=-1)
@@ -24,8 +27,14 @@ class NormalizationSuite(nn.Module):
 
     def batch_norm(self, x):
         # x: (B, T, D) -> réduit sur (B, T) par canal D
-        mean = x.mean(dim=(0, 1), keepdim=True)
-        var = x.var(dim=(0, 1), unbiased=False, keepdim=True)
+        if self.training:
+            mean = x.mean(dim=(0, 1), keepdim=True)
+            var = x.var(dim=(0, 1), unbiased=False, keepdim=True)
+            with torch.no_grad():
+                self.running_mean.lerp_(mean, self.momentum)
+                self.running_var.lerp_(var, self.momentum)
+        else:
+            mean, var = self.running_mean, self.running_var
         x_hat = (x - mean) / torch.sqrt(var + self.eps)
         return x_hat * self.gamma + self.beta
 
@@ -36,11 +45,14 @@ const codeEinsum = `import torch
 import torch.nn as nn
 
 class NormalizationSuite(nn.Module):
-    def __init__(self, d_model=512, eps=1e-5):
+    def __init__(self, d_model=512, eps=1e-5, momentum=0.1):
         super().__init__()
         self.eps = eps
+        self.momentum = momentum
         self.gamma = nn.Parameter(torch.ones(d_model))
         self.beta = nn.Parameter(torch.zeros(d_model))
+        self.register_buffer('running_mean', torch.zeros(1, 1, d_model))
+        self.register_buffer('running_var', torch.ones(1, 1, d_model))
 
     def layer_norm(self, x):
         # x: (B, T, D)
@@ -58,24 +70,31 @@ class NormalizationSuite(nn.Module):
 
     def batch_norm(self, x):
         # x: (B, T, D)
-        N = x.size(0) * x.size(1)
-        mean = torch.einsum('btd->d', x) / N
-        centered = x - mean
-        var = torch.einsum('btd,btd->d', centered, centered) / N
-        return (centered / torch.sqrt(var + self.eps)) * self.gamma + self.beta
+        if self.training:
+            N = x.size(0) * x.size(1)
+            mean = (torch.einsum('btd->d', x) / N).view(1, 1, -1)
+            centered = x - mean
+            var = (torch.einsum('btd,btd->d', centered, centered) / N).view(1, 1, -1)
+            with torch.no_grad():
+                self.running_mean.lerp_(mean, self.momentum)
+                self.running_var.lerp_(var, self.momentum)
+        else:
+            mean, var = self.running_mean, self.running_var
+        return ((x - mean) / torch.sqrt(var + self.eps)) * self.gamma + self.beta
 
     def forward(self, x):
         return self.layer_norm(x), self.rms_norm(x), self.batch_norm(x)`;
 
 export const normsModule: ModuleSpec = {
   id: 'norms',
-  title: '7. LayerNorm vs RMSNorm vs BatchNorm',
+  title: '8. LayerNorm vs RMSNorm vs BatchNorm',
   category: 'Normalisation & Losses',
   why: "Stabilise les distributions d'activations et accélère la convergence, chaque variante choisissant des axes de normalisation adaptés aux séquences ou aux images.",
+  equationLatex: String.raw`\mathrm{RMSNorm}(x)=\frac{x}{\sqrt{\frac{1}{D}\sum_{i=1}^D x_i^2 + \varepsilon}}\odot\gamma`,
   bottlenecks: [
     'Pourquoi BatchNorm fonctionne mal sur les Transformers/NLP (longueurs variables, petits batchs, dépendance entre exemples).',
     'Pourquoi RMSNorm supprime le recentrage (moyenne) et beta pour gagner en vitesse mémoire sans perte de qualité.',
-    'Différence de comportement train vs eval dans BatchNorm (running_mean / running_var en inférence).',
+    'Différence train vs eval dans BatchNorm : statistiques du batch en train, running_mean / running_var gelées en eval.',
   ],
   codeStandard,
   codeEinsum,
@@ -141,7 +160,7 @@ export const normsModule: ModuleSpec = {
         row: 1,
         col: 2,
         children: [
-          { id: 'bn_stats', label: 'μ, σ² (B, T)', subtitle: '(1, 1, D)', kind: 'box', family: 'norm', row: 0, col: 0 },
+          { id: 'bn_stats', label: 'μ, σ² / running', subtitle: 'train vs eval', kind: 'box', family: 'norm', row: 0, col: 0 },
           { id: 'bn_norm', label: 'Normalize', subtitle: '(x - μ) / √(σ² + ε)', kind: 'box', family: 'norm', row: 1, col: 0 },
           { id: 'bn_affine', label: 'γ · x̂ + β', subtitle: 'par canal D', kind: 'box', family: 'output', row: 2, col: 0 },
         ],
@@ -164,18 +183,18 @@ export const normsModule: ModuleSpec = {
     ],
   },
   bindings: [
-    { nodeId: 'norm_in', standardLines: [30], einsumLines: [33] },
-    { nodeId: 'ln_group', standardLines: [11, 12], einsumLines: [11, 12] },
-    { nodeId: 'ln_stats', standardLines: [13, 14], einsumLines: [13, 14, 15, 16] },
-    { nodeId: 'ln_norm', standardLines: [15], einsumLines: [17] },
-    { nodeId: 'ln_affine', standardLines: [8, 9, 16], einsumLines: [8, 9, 17] },
-    { nodeId: 'rms_group', standardLines: [18, 19], einsumLines: [19, 20] },
-    { nodeId: 'rms_stat', standardLines: [20], einsumLines: [21, 22] },
-    { nodeId: 'rms_scale', standardLines: [8, 21], einsumLines: [8, 23] },
-    { nodeId: 'bn_group', standardLines: [23, 24], einsumLines: [25, 26] },
-    { nodeId: 'bn_stats', standardLines: [25, 26], einsumLines: [27, 28, 29, 30] },
-    { nodeId: 'bn_norm', standardLines: [27], einsumLines: [31] },
-    { nodeId: 'bn_affine', standardLines: [8, 9, 28], einsumLines: [8, 9, 31] },
-    { nodeId: 'norm_out', standardLines: [31], einsumLines: [34] },
+    { nodeId: 'norm_in', standardLines: [39], einsumLines: [42] },
+    { nodeId: 'ln_group', standardLines: [14, 15], einsumLines: [14, 15] },
+    { nodeId: 'ln_stats', standardLines: [16, 17], einsumLines: [16, 17, 18, 19] },
+    { nodeId: 'ln_norm', standardLines: [18], einsumLines: [20] },
+    { nodeId: 'ln_affine', standardLines: [9, 10, 19], einsumLines: [9, 10, 20] },
+    { nodeId: 'rms_group', standardLines: [21, 22], einsumLines: [22, 23] },
+    { nodeId: 'rms_stat', standardLines: [23], einsumLines: [24, 25] },
+    { nodeId: 'rms_scale', standardLines: [9, 24], einsumLines: [9, 26] },
+    { nodeId: 'bn_group', standardLines: [26, 27], einsumLines: [28, 29] },
+    { nodeId: 'bn_stats', standardLines: [11, 12, 28, 29, 30, 31, 32, 33, 34, 35], einsumLines: [11, 12, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39] },
+    { nodeId: 'bn_norm', standardLines: [36], einsumLines: [40] },
+    { nodeId: 'bn_affine', standardLines: [9, 10, 37], einsumLines: [9, 10, 40] },
+    { nodeId: 'norm_out', standardLines: [40], einsumLines: [43] },
   ],
 };

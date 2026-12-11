@@ -98,9 +98,13 @@ export const App: React.FC = () => {
     [activeModule, openIds, showHeads, paperDirection]
   );
 
+  const hasEinsum = Boolean(activeModule.codeEinsum);
+  const effectiveVariant: CodeVariant =
+    variant === 'einsum' && hasEinsum ? 'einsum' : 'standard';
+
   const highlightedLines = useMemo(
-    () => getLinesForNode(activeModule, syncState.selectedNodeId, variant),
-    [activeModule, syncState.selectedNodeId, variant]
+    () => getLinesForNode(activeModule, syncState.selectedNodeId, effectiveVariant),
+    [activeModule, syncState.selectedNodeId, effectiveVariant]
   );
 
   const handleSelectModule = useCallback((id: string) => {
@@ -124,10 +128,10 @@ export const App: React.FC = () => {
   const handleSelectLine = useCallback(
     (line: number) => {
       setSyncState((prev) =>
-        selectLineFromCode(prev, activeModule, line, variant, nodeIndex)
+        selectLineFromCode(prev, activeModule, line, effectiveVariant, nodeIndex)
       );
     },
-    [activeModule, variant, nodeIndex]
+    [activeModule, effectiveVariant, nodeIndex]
   );
 
   const handleHoverLine = useCallback(
@@ -136,11 +140,11 @@ export const App: React.FC = () => {
         setSyncState((prev) => ({ ...prev, hoveredNodeId: null }));
         return;
       }
-      const target = getNodeForLine(activeModule, line, variant, nodeIndex);
+      const target = getNodeForLine(activeModule, line, effectiveVariant, nodeIndex);
       const visible = target ? getVisibleRepresentative(target, openIds, nodeIndex) : null;
       setSyncState((prev) => ({ ...prev, hoveredNodeId: visible }));
     },
-    [activeModule, variant, nodeIndex, openIds]
+    [activeModule, effectiveVariant, nodeIndex, openIds]
   );
 
   const handleHoverNode = useCallback((nodeId: string | null) => {
@@ -156,7 +160,10 @@ export const App: React.FC = () => {
     }));
   }, []);
 
-  const code = variant === 'standard' ? activeModule.codeStandard : activeModule.codeEinsum;
+  const code =
+    effectiveVariant === 'einsum' && activeModule.codeEinsum
+      ? activeModule.codeEinsum
+      : activeModule.codeStandard;
 
   return (
     <div className="app-shell">
@@ -178,7 +185,8 @@ export const App: React.FC = () => {
           left={
             <CodePane
               code={code}
-              variant={variant}
+              variant={effectiveVariant}
+              hasEinsum={hasEinsum}
               onVariantChange={setVariant}
               highlightedLines={highlightedLines}
               selectionSource={syncState.selectionSource}

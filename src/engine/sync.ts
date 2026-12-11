@@ -100,7 +100,10 @@ export function getLinesForNode(
   if (!nodeId) return [];
   const binding = module.bindings.find((b) => b.nodeId === nodeId);
   if (!binding) return [];
-  return variant === 'standard' ? binding.standardLines : binding.einsumLines;
+  if (variant === 'einsum' && binding.einsumLines) {
+    return binding.einsumLines;
+  }
+  return binding.standardLines;
 }
 
 export function getNodeForLine(
@@ -113,7 +116,10 @@ export function getNodeForLine(
   let bestDepth = -1;
 
   for (const binding of module.bindings) {
-    const lines = variant === 'standard' ? binding.standardLines : binding.einsumLines;
+    const lines =
+      variant === 'einsum' && binding.einsumLines
+        ? binding.einsumLines
+        : binding.standardLines;
     if (lines.includes(line)) {
       const depth = index.depthById.get(binding.nodeId) ?? 0;
       if (depth > bestDepth) {

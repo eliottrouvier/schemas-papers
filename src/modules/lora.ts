@@ -44,9 +44,10 @@ class LoRALinear(nn.Module):
 
 export const loraModule: ModuleSpec = {
   id: 'lora',
-  title: '11. LoRA (Low-Rank Adaptation)',
+  title: '12. LoRA (Low-Rank Adaptation)',
   category: 'Vision, Finetuning & Algo',
   why: 'Adapte un grand modèle pré-entraîné avec une fraction minime de paramètres entraînables en supposant que la mise à jour des poids est de rang faible.',
+  equationLatex: String.raw`h = W_0 x + \frac{\alpha}{r}\,B(Ax),\quad B_0 = 0`,
   bottlenecks: [
     'Pourquoi initialiser B = 0 et A ~ Kaiming/Gaussienne : garantit Delta W = 0 au pas 0 (identité exacte avec le modèle de base).',
     "Pourquoi LoRA n'ajoute aucune latence à l'inférence une fois fusionné dans W : W_merged = W + (alpha / r) * B @ A.",

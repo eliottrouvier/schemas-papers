@@ -54,9 +54,10 @@ class RoPE(nn.Module):
 
 export const ropeModule: ModuleSpec = {
   id: 'rope',
-  title: '4. RoPE (Rotary Embedding)',
+  title: '5. RoPE (Rotary Embedding)',
   category: 'Attention & Transformer',
   why: 'Encode la position relative directement dans le produit scalaire Q · K via une rotation géométrique 2D par paires, sans ajouter de paramètres positionnels appris.',
+  equationLatex: String.raw`R_{\theta,m}\begin{pmatrix}x_1\\x_2\end{pmatrix}=\begin{pmatrix}x_1\cos m\theta - x_2\sin m\theta \\ x_1\sin m\theta + x_2\cos m\theta\end{pmatrix}`,
   bottlenecks: [
     "Pourquoi la rotation ne s'applique qu'à Q et K et jamais à V (elle encode la distance relative dans les scores d'attention).",
     "Pourquoi RoPE extrapole mal au-delà de la longueur d'entraînement sans ajustement de la base theta (NTK / YaRN scaling).",
@@ -88,8 +89,8 @@ export const ropeModule: ModuleSpec = {
           { id: 'rope_freqs', label: 'Freqs θ_i', subtitle: 'pos ⊗ inv_freq', kind: 'box', family: 'structure', row: 0, col: 1 },
           { id: 'rope_pairs', label: 'Split Pairs', subtitle: '(x_even, x_odd)', kind: 'box', family: 'structure', row: 1, col: 0 },
           { id: 'rope_trig', label: 'cos / sin', subtitle: '(T, d/2)', kind: 'box', family: 'embedding', row: 1, col: 1 },
-          { id: 'rope_rot', label: '2D Rotation', subtitle: 'x1 cos - x2 sin', kind: 'op-circle', family: 'attention', row: 2, col: 0 },
-          { id: 'rope_merge', label: 'Interleave', subtitle: '(B, H, T, d)', kind: 'box', family: 'structure', row: 3, col: 0 },
+          { id: 'rope_rot', label: '2D Rotation', subtitle: 'x1 cos - x2 sin', kind: 'box', family: 'attention', row: 2, col: 0.5 },
+          { id: 'rope_merge', label: 'Interleave', subtitle: '(B, H, T, d)', kind: 'box', family: 'structure', row: 3, col: 0.5 },
         ],
         edges: [
           { id: 'e_rf_tr', from: 'rope_freqs', to: 'rope_trig', kind: 'data' },

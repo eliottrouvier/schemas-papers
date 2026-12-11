@@ -58,9 +58,10 @@ class NucleusSampler(nn.Module):
 
 export const samplingModule: ModuleSpec = {
   id: 'sampling',
-  title: '9. Sampling LLM (Temp, Top-k, Top-p)',
+  title: '10. Sampling LLM (Temp, Top-k, Top-p)',
   category: 'Normalisation & Losses',
   why: 'Contrôle le compromis entre cohérence déterministe et diversité créative lors du décodage autoregressif token par token.',
+  equationLatex: String.raw`p_i = \mathrm{softmax}(z_i / T),\quad \sum_{j \le k} p_{(j)} \ge p_{\mathrm{nuc}}`,
   bottlenecks: [
     'Pourquoi Top-p (Nucleus) s’adapte mieux que Top-k aux distributions tantôt très piquées tantôt plates.',
     'Piège du décalage à droite (shift right) sur le masque cumsum > p afin de ne jamais éliminer le token le plus probable.',

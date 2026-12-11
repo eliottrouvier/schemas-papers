@@ -44,6 +44,7 @@ export interface DiagramNode {
   subtitle?: string;
   kind: NodeKind;
   family: NodeFamily;
+  maskStyle?: 'causal' | 'band';
   collapsible?: boolean;
   defaultOpen?: boolean;
   heads?: HeadSliceSpec;
@@ -56,7 +57,7 @@ export interface DiagramNode {
 export interface CodeBinding {
   nodeId: string;
   standardLines: number[];
-  einsumLines: number[];
+  einsumLines?: number[];
 }
 
 export interface ModuleSpec {
@@ -64,9 +65,10 @@ export interface ModuleSpec {
   title: string;
   category: ModuleCategory;
   why: string;
+  equationLatex: string;
   bottlenecks: string[];
   codeStandard: string;
-  codeEinsum: string;
+  codeEinsum?: string;
   root: DiagramNode;
   bindings: CodeBinding[];
 }

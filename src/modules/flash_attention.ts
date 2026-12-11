@@ -77,9 +77,10 @@ class FlashAttentionRef(nn.Module):
 
 export const flashAttentionModule: ModuleSpec = {
   id: 'flash_attention',
-  title: '6. FlashAttention (conceptuel)',
+  title: '7. FlashAttention (conceptuel)',
   category: 'Attention & Transformer',
   why: "Calcule l'attention exacte en mémoire linéaire O(T) et beaucoup plus vite en évitant de matérialiser la matrice T × T en HBM (mémoire lente du GPU).",
+  equationLatex: String.raw`O_i \leftarrow \frac{e^{m_i - m_{\mathrm{new}}} l_i O_i + e^{S_{ij} - m_{\mathrm{new}}} V_j}{l_{\mathrm{new}}}`,
   bottlenecks: [
     'Goulot IO-awareness : les accès HBM (grande mais lente) dominent le temps de calcul par rapport à la SRAM (petite mais très rapide).',
     'Online softmax : comment mettre à jour m_i, l_i et rescaler O_i bloc par bloc sans jamais connaître tous les blocs K_j simultanément.',
@@ -129,7 +130,8 @@ export const flashAttentionModule: ModuleSpec = {
               { id: 'e_fa_0q', from: '__in__', to: 'fa_q_sram', kind: 'data', label: 'Q_i' },
               { id: 'e_fa_0', from: '__in__', to: 'fa_load_kv', kind: 'data', label: 'K_j, V_j' },
               { id: 'e_fa_1q', from: 'fa_q_sram', to: 'fa_sij', kind: 'data' },
-              { id: 'e_fa_1', from: 'fa_load_kv', to: 'fa_sij', kind: 'data' },
+              { id: 'e_fa_1', from: 'fa_load_kv', to: 'fa_sij', kind: 'data', label: 'K_j' },
+              { id: 'e_fa_v', from: 'fa_load_kv', to: 'fa_rescale', kind: 'data', label: 'V_j' },
               { id: 'e_fa_2', from: 'fa_sij', to: 'fa_online', kind: 'data' },
               { id: 'e_fa_3', from: 'fa_online', to: 'fa_rescale', kind: 'data' },
               { id: 'e_fa_4', from: 'fa_rescale', to: '__out__', kind: 'data' },

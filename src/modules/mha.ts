@@ -62,6 +62,7 @@ export const mhaModule: ModuleSpec = {
   title: '2. Multi-Head Attention (MHA)',
   category: 'Attention & Transformer',
   why: 'Projette les représentations dans plusieurs sous-espaces parallèles afin de capturer simultanément des relations syntaxiques, sémantiques et locales distinctes.',
+  equationLatex: String.raw`\mathrm{MHA}(X)=\mathrm{Concat}(\mathrm{head}_1,\dots,\mathrm{head}_H)W_O`,
   bottlenecks: [
     "Pourquoi le coût total de calcul reste proche d'une seule tête à dimension D fixe (d_head = D / H).",
     'Pourquoi .contiguous() est requis avant .view() après un transpose (mémoire non contiguë en strides).',

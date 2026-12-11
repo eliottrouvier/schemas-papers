@@ -11,17 +11,18 @@ function collectCollapsibleIds(node: DiagramNode, out: Set<string>, isRoot = tru
   }
 }
 
-describe('15 modules integrity & layout gate', () => {
-  it('registers exactly 15 unique modules', () => {
-    expect(MODULES.length).toBe(15);
+describe('16 modules integrity & layout gate', () => {
+  it('registers exactly 16 unique modules', () => {
+    expect(MODULES.length).toBe(16);
     const ids = new Set(MODULES.map((m) => m.id));
-    expect(ids.size).toBe(15);
+    expect(ids.size).toBe(16);
   });
 
   for (const mod of MODULES) {
     describe(`module: ${mod.id}`, () => {
-      it('has valid metadata (why + 2..3 bottlenecks)', () => {
+      it('has valid metadata (why + equationLatex + 2..3 bottlenecks)', () => {
         expect(mod.why.trim().length).toBeGreaterThan(15);
+        expect(mod.equationLatex.trim().length).toBeGreaterThan(3);
         expect(mod.bottlenecks.length).toBeGreaterThanOrEqual(2);
         expect(mod.bottlenecks.length).toBeLessThanOrEqual(3);
         for (const b of mod.bottlenecks) {
@@ -29,27 +30,35 @@ describe('15 modules integrity & layout gate', () => {
         }
       });
 
-      it('has valid bindings and edge references', () => {
+      it('has valid bindings, compact circle labels, and valid edge references', () => {
         const index = buildNodeIndex(mod.root);
         const stdLines = mod.codeStandard.split('\n').length;
-        const einLines = mod.codeEinsum.split('\n').length;
+        const einLines = mod.codeEinsum ? mod.codeEinsum.split('\n').length : 0;
+
+        // Guard against overflowing labels inside 42px op-circle nodes
+        for (const node of index.byId.values()) {
+          if (node.kind === 'op-circle') {
+            expect(node.label.length).toBeLessThanOrEqual(5);
+          }
+        }
 
         expect(mod.bindings.length).toBeGreaterThan(0);
         for (const binding of mod.bindings) {
           expect(index.byId.has(binding.nodeId)).toBe(true);
           expect(binding.standardLines.length).toBeGreaterThan(0);
-          expect(binding.einsumLines.length).toBeGreaterThan(0);
           for (const ln of binding.standardLines) {
             expect(ln).toBeGreaterThanOrEqual(1);
             expect(ln).toBeLessThanOrEqual(stdLines);
           }
-          for (const ln of binding.einsumLines) {
-            expect(ln).toBeGreaterThanOrEqual(1);
-            expect(ln).toBeLessThanOrEqual(einLines);
+          if (mod.codeEinsum) {
+            expect(binding.einsumLines && binding.einsumLines.length).toBeGreaterThan(0);
+            for (const ln of binding.einsumLines ?? []) {
+              expect(ln).toBeGreaterThanOrEqual(1);
+              expect(ln).toBeLessThanOrEqual(einLines);
+            }
           }
         }
 
-        // Verify all edges point to existing nodes or container ports
         for (const node of index.byId.values()) {
           for (const edge of node.edges ?? []) {
             if (edge.from !== '__in__') {

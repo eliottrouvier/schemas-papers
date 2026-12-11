@@ -5,6 +5,7 @@ import { tokenizePythonLine } from '../engine/highlight';
 interface CodePaneProps {
   code: string;
   variant: CodeVariant;
+  hasEinsum: boolean;
   onVariantChange: (v: CodeVariant) => void;
   highlightedLines: number[];
   selectionSource: 'diagram' | 'code' | null;
@@ -15,6 +16,7 @@ interface CodePaneProps {
 export const CodePane: React.FC<CodePaneProps> = ({
   code,
   variant,
+  hasEinsum,
   onVariantChange,
   highlightedLines,
   selectionSource,
@@ -49,26 +51,28 @@ export const CodePane: React.FC<CodePaneProps> = ({
           >
             Wrap
           </button>
-          <div className="variant-toggle" role="tablist" aria-label="Variante de code">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={variant === 'standard'}
-              className={variant === 'standard' ? 'toggle-btn active' : 'toggle-btn'}
-              onClick={() => onVariantChange('standard')}
-            >
-              Standard
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={variant === 'einsum'}
-              className={variant === 'einsum' ? 'toggle-btn active' : 'toggle-btn'}
-              onClick={() => onVariantChange('einsum')}
-            >
-              einsum
-            </button>
-          </div>
+          {hasEinsum && (
+            <div className="variant-toggle" role="tablist" aria-label="Variante de code">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={variant === 'standard'}
+                className={variant === 'standard' ? 'toggle-btn active' : 'toggle-btn'}
+                onClick={() => onVariantChange('standard')}
+              >
+                Standard
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={variant === 'einsum'}
+                className={variant === 'einsum' ? 'toggle-btn active' : 'toggle-btn'}
+                onClick={() => onVariantChange('einsum')}
+              >
+                einsum
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

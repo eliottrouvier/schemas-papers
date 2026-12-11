@@ -43,6 +43,7 @@ export const sdpaModule: ModuleSpec = {
   title: '1. Scaled Dot-Product Attention',
   category: 'Attention & Transformer',
   why: "Permet à chaque token d'agréger dynamiquement l'information pertinente de toute la séquence en parallèle, sans la récurrence séquentielle des RNN.",
+  equationLatex: String.raw`\mathrm{Attn}(Q,K,V)=\mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}} + M\right)V`,
   bottlenecks: [
     'Complexité quadratique O(T^2) en mémoire et calcul sur la matrice de scores.',
     'Pourquoi diviser par sqrt(d_k) : maintient une variance unitaire des produits scalaires et évite la saturation du softmax.',

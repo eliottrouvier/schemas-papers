@@ -2,6 +2,7 @@ import { ModuleSpec } from '../types/diagram';
 import { sdpaModule } from './sdpa';
 import { mhaModule } from './mha';
 import { gqaModule } from './gqa_kv_cache';
+import { swaModule } from './swa';
 import { ropeModule } from './rope';
 import { transformerSwigluModule } from './transformer_swiglu';
 import { flashAttentionModule } from './flash_attention';
@@ -19,6 +20,7 @@ export const MODULES: ModuleSpec[] = [
   sdpaModule,
   mhaModule,
   gqaModule,
+  swaModule,
   ropeModule,
   transformerSwigluModule,
   flashAttentionModule,

@@ -440,16 +440,20 @@ export const NodeShape: React.FC<NodeShapesProps> = ({
         />
         <g>
           {[0, 1, 2, 3].map((r) =>
-            [0, 1, 2, 3].map((c) => (
-              <rect
-                key={`${r}-${c}`}
-                x={gx + c * cell}
-                y={gy + r * cell}
-                width={cell - 0.8}
-                height={cell - 0.8}
-                fill={c <= r ? '#7c3aed' : '#e4e4e7'}
-              />
-            ))
+            [0, 1, 2, 3].map((c) => {
+              const active =
+                node.maskStyle === 'band' ? c <= r && r - c < 2 : c <= r;
+              return (
+                <rect
+                  key={`${r}-${c}`}
+                  x={gx + c * cell}
+                  y={gy + r * cell}
+                  width={cell - 0.8}
+                  height={cell - 0.8}
+                  fill={active ? '#7c3aed' : '#e4e4e7'}
+                />
+              );
+            })
           )}
         </g>
         <text
